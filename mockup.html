@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Roblox Account Manager — redesign</title>
+<style>
+  :root {
+    --bg:        #0e1014;
+    --surface:   #12151b;
+    --raised:    #171b23;
+    --raised-2:  #1d222c;
+    --line:      #262c38;
+    --line-soft: #1e242e;
+    --text:      #e7eaf0;
+    --muted:     #8790a3;
+    --faint:     #5b6478;
+    --accent:    #7c5cff;
+    --accent-2:  #a78bfa;
+    --online:    #35d0ba;
+    --warn:      #f5a524;
+    --danger:    #ff6161;
+    --radius:    10px;
+    --radius-sm: 7px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100%;
+    background: #06070a;
+    font-family: "Segoe UI Variable", "Segoe UI", Inter, system-ui, sans-serif;
+    color: var(--text);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .window {
+    width: 1180px;
+    height: 720px;
+    flex: none;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    display: grid;
+    grid-template-rows: 46px 1fr 30px;
+    box-shadow: 0 40px 120px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.02);
+  }
+
+  /* ---------- title bar ---------- */
+
+  .titlebar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 0 0 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line-soft);
+    -webkit-app-region: drag;
+  }
+
+  .brand { display: flex; align-items: center; gap: 9px; }
+
+  .mark {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, var(--accent) 0%, #4b32c3 100%);
+    display: grid; place-items: center;
+    font-size: 12px; font-weight: 700; color: #fff;
+    box-shadow: 0 2px 10px rgba(124,92,255,.45);
+  }
+
+  .brand span { font-weight: 600; font-size: 12.5px; letter-spacing: .1px; }
+
+  .search {
+    flex: 1;
+    max-width: 380px;
+    height: 28px;
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 10px;
+    color: var(--faint);
+  }
+
+  .search input {
+    background: none; border: 0; outline: 0;
+    color: var(--text); font-size: 12.5px; width: 100%;
+    font-family: inherit;
+  }
+
+  .search input::placeholder { color: var(--faint); }
+
+  .kbd {
+    font-size: 10px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 1px 5px;
+    color: var(--faint);
+    background: var(--surface);
+  }
+
+  .winbtns { margin-left: auto; display: flex; height: 100%; }
+
+  .winbtn {
+    width: 46px; display: grid; place-items: center;
+    color: var(--muted); font-size: 11px;
+  }
+  .winbtn.close:hover { background: var(--danger); color: #fff; }
+
+  /* ---------- body ---------- */
+
+  .body { display: grid; grid-template-columns: 236px minmax(0, 1fr) 292px; min-height: 0; min-width: 0; overflow: hidden; }
+
+  /* ---------- sidebar ---------- */
+
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--line-soft);
+    display: flex; flex-direction: column;
+    min-height: 0;
+  }
+
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 14px 8px;
+  }
+
+  .eyebrow {
+    font-size: 10.5px; font-weight: 600; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--faint);
+  }
+
+  .count {
+    font-size: 10.5px; color: var(--muted);
+    background: var(--raised); border: 1px solid var(--line);
+    border-radius: 20px; padding: 0 7px; line-height: 16px;
+  }
+
+  .chips { display: flex; gap: 6px; padding: 0 14px 12px; flex-wrap: wrap; }
+
+  .chip {
+    font-size: 11.5px; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 20px;
+    padding: 3px 10px; background: transparent;
+  }
+  .chip.on {
+    color: #fff; background: rgba(124,92,255,.16);
+    border-color: rgba(124,92,255,.55);
+  }
+
+  .acct-list { overflow-y: auto; flex: 1; padding: 4px 8px 10px; }
+
+  .acct {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 8px; border-radius: var(--radius-sm);
+    position: relative; cursor: default;
+  }
+  .acct:hover { background: var(--raised); }
+  .acct.on { background: var(--raised-2); }
+  .acct.on::before {
+    content: ""; position: absolute; left: -8px; top: 8px; bottom: 8px;
+    width: 3px; border-radius: 0 3px 3px 0; background: var(--accent);
+  }
+
+  .avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 11px; font-weight: 700; color: #fff;
+    position: relative; flex: none;
+  }
+
+  .dot {
+    position: absolute; right: -1px; bottom: -1px;
+    width: 9px; height: 9px; border-radius: 50%;
+    border: 2px solid var(--surface);
+    background: var(--faint);
+  }
+  .dot.live { background: var(--online); }
+
+  .acct .meta { min-width: 0; flex: 1; }
+  .acct .name {
+    font-size: 12.5px; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .acct .sub {
+    font-size: 11px; color: var(--faint);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .side-foot { border-top: 1px solid var(--line-soft); padding: 9px; }
+
+  .add-btn {
+    width: 100%; height: 32px; border-radius: 8px;
+    background: var(--accent); color: #fff;
+    font-size: 12.5px; font-weight: 600; font-family: inherit;
+    border: 0; display: flex; align-items: center; justify-content: center; gap: 7px;
+    box-shadow: 0 4px 14px rgba(124,92,255,.35);
+  }
+
+  /* ---------- main ---------- */
+
+  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+  .toolbar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .btn {
+    height: 30px; padding: 0 12px;
+    border-radius: 8px; border: 1px solid var(--line);
+    background: var(--raised); color: var(--text);
+    font-size: 12.5px; font-family: inherit; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn.primary {
+    background: linear-gradient(180deg, #8b6dff 0%, #6f4ff0 100%);
+    border-color: #7c5cff; color: #fff; font-weight: 600;
+    box-shadow: 0 3px 12px rgba(124,92,255,.32);
+  }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn.danger { color: var(--danger); border-color: rgba(255,97,97,.3); background: rgba(255,97,97,.07); }
+
+  .spacer { flex: 1; }
+
+  .toggle {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 12px; color: var(--muted);
+  }
+  .switch {
+    width: 30px; height: 17px; border-radius: 20px;
+    background: var(--raised-2); border: 1px solid var(--line);
+    position: relative; flex: none;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px;
+    width: 11px; height: 11px; border-radius: 50%;
+    background: var(--muted);
+  }
+  .switch.on { background: rgba(124,92,255,.25); border-color: rgba(124,92,255,.6); }
+  .switch.on::after { left: 15px; background: var(--accent-2); }
+
+  /* table */
+
+  .tablehead {
+    display: grid;
+    grid-template-columns: 34px 1.6fr 1fr 1.2fr .8fr .8fr 40px;
+    align-items: center;
+    gap: 0;
+    padding: 0 16px;
+    height: 32px;
+    font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--faint); border-bottom: 1px solid var(--line-soft);
+    background: var(--surface);
+  }
+
+  .rows { flex: 1; overflow-y: auto; }
+
+  .row {
+    display: grid;
+    grid-template-columns: 34px 1.6fr 1fr 1.2fr .8fr .8fr 40px;
+    align-items: center;
+    padding: 0 16px;
+    height: 44px;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 12.5px;
+  }
+  .row:hover { background: var(--surface); }
+  .row.sel { background: var(--raised); box-shadow: inset 3px 0 0 var(--accent); }
+
+  .row > div {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cell-sub { color: var(--faint); font-size: 11px; }
+
+  .tag {
+    display: inline-block; font-size: 10.5px;
+    padding: 2px 8px; border-radius: 20px;
+    background: var(--raised-2); color: var(--muted);
+    border: 1px solid var(--line);
+  }
+
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+  .status .pip { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+  .status.live { color: var(--online); }
+  .status.live .pip { background: var(--online); box-shadow: 0 0 0 3px rgba(53,208,186,.15); }
+
+  .rowmenu { color: var(--faint); text-align: center; font-size: 14px; }
+  .row:hover .rowmenu { color: var(--muted); }
+
+  /* ---------- detail ---------- */
+
+  .detail {
+    background: var(--surface);
+    border-left: 1px solid var(--line-soft);
+    padding: 18px 16px;
+    display: flex; flex-direction: column; gap: 16px;
+    overflow-y: auto;
+  }
+
+  .hero { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+  .hero .avatar { width: 64px; height: 64px; font-size: 22px; border-radius: 18px; }
+  .hero .nm { font-size: 15px; font-weight: 650; }
+  .hero .handle { font-size: 12px; color: var(--faint); font-family: ui-monospace, Consolas, monospace; }
+
+  .hero-actions { display: flex; gap: 6px; margin-top: 2px; }
+
+  .card {
+    background: var(--raised); border: 1px solid var(--line);
+    border-radius: var(--radius); overflow: hidden;
+  }
+  .card h4 {
+    font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase;
+    color: var(--faint); font-weight: 600;
+    padding: 10px 12px 6px;
+  }
+  .kv { display: flex; justify-content: space-between; gap: 10px; padding: 5px 12px; font-size: 12px; }
+  .kv:last-child { padding-bottom: 11px; }
+  .kv .k { color: var(--muted); }
+  .kv .v { color: var(--text); font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
+
+  .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .qbtn {
+    height: 30px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--raised);
+    color: var(--text); font-size: 12px; font-family: inherit;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .qbtn:hover { background: var(--raised-2); }
+
+  /* ---------- status bar ---------- */
+
+  .statusbar {
+    display: flex; align-items: center; gap: 16px;
+    padding: 0 14px;
+    background: var(--surface);
+    border-top: 1px solid var(--line-soft);
+    font-size: 11px; color: var(--faint);
+  }
+  .statusbar .right { margin-left: auto; display: flex; gap: 16px; }
+  .statusbar b { color: var(--muted); font-weight: 600; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    color: var(--online);
+  }
+  .pill .pip { width: 6px; height: 6px; border-radius: 50%; background: var(--online); }
+</style>
+</head>
+<body>
+<div class="window">
+
+  <!-- title bar -->
+  <div class="titlebar">
+    <div class="brand">
+      <div class="mark">R</div>
+      <span>Account Manager</span>
+    </div>
+
+    <div class="search">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+        <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      <input placeholder="Search accounts, aliases, groups…">
+      <span class="kbd">Ctrl K</span>
+    </div>
+
+    <div class="winbtns">
+      <div class="winbtn">—</div>
+      <div class="winbtn">▢</div>
+      <div class="winbtn close">✕</div>
+    </div>
+  </div>
+
+  <!-- body -->
+  <div class="body">
+
+    <!-- sidebar -->
+    <div class="sidebar">
+      <div class="section-head">
+        <span class="eyebrow">Accounts</span>
+        <span class="count">14</span>
+      </div>
+
+      <div class="chips">
+        <span class="chip on">All</span>
+        <span class="chip">Online</span>
+        <span class="chip">Main</span>
+        <span class="chip">Farm</span>
+      </div>
+
+      <div class="acct-list">
+        <div class="acct on">
+          <div class="avatar" style="background:#4a3fb5">K<span class="dot live"></span></div>
+          <div class="meta"><div class="name">KairoVex</div><div class="sub">Main · used 2m ago</div></div>
+        </div>
+        <div class="acct">
+          <div class="avatar" style="background:#2b6f63">N<span class="dot live"></span></div>
+          <div class="meta"><div class="name">NyxFarms04</div><div class="sub">Farm · used 18m ago</div></div>
+        </div>
+        <div class="acct">
+          <div class="avatar" style="background:#7a3d5c">S<span class="dot live"></span></div>
+          <div class="meta"><div class="name">SolsticeKid</div><div class="sub">Farm · used 41m ago</div></div>
+        </div>
+        <div class="acct">
+          <div class="avatar" style="background:#3d5a8a">A<span class="dot"></span></div>
+          <div class="meta"><div class="name">AshenVale</div><div class="sub">Main · used 3d ago</div></div>
+        </div>
+        <div class="acct">
+          <div class="avatar" style="background:#6b5430">R<span class="dot"></span></div>
+          <div class="meta"><div class="name">RuneCollector</div><div class="sub">Farm · used 4d ago</div></div>
+        </div>
+        <div class="acct">
+          <div class="avatar" style="background:#4d3a6b">P<span class="dot"></span></div>
+          <div class="meta"><div class="name">PixelDrift_99</div><div class="sub">Farm · used 6d ago</div></div>
+        </div>
+        <div class="acct">
+          <div class="avatar" style="background:#2f5f4a">T<span class="dot"></span></div>
+          <div class="meta"><div class="name">TidalOxide</div><div class="sub">Trade · used 1w ago</div></div>
+        </div>
+        <div class="acct">
+          <div class="avatar" style="background:#6a3a3a">V<span class="dot"></span></div>
+          <div class="meta"><div class="name">VantaHex</div><div class="sub">Trade · used 2w ago</div></div>
+        </div>
+        <div class="acct">
+          <div class="avatar" style="background:#33507a">M<span class="dot"></span></div>
+          <div class="meta"><div class="name">MarrowBloom</div><div class="sub">Farm · used 3w ago</div></div>
+        </div>
+      </div>
+
+      <div class="side-foot">
+        <button class="add-btn">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+            <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          Add account
+        </button>
+      </div>
+    </div>
+
+    <!-- main -->
+    <div class="main">
+      <div class="toolbar">
+        <button class="btn primary">Quick Log In</button>
+        <button class="btn">Join Server</button>
+        <button class="btn">Utilities</button>
+        <button class="btn">Groups</button>
+        <div class="spacer"></div>
+        <div class="toggle">Hide usernames <span class="switch"></span></div>
+        <button class="btn ghost">⚙</button>
+      </div>
+
+      <div class="tablehead">
+        <span></span>
+        <span>Account</span>
+        <span>Alias</span>
+        <span>Description</span>
+        <span>Group</span>
+        <span>Last used</span>
+        <span></span>
+      </div>
+
+      <div class="rows">
+        <div class="row sel">
+          <div class="avatar" style="background:#4a3fb5;width:26px;height:26px;font-size:10px">K</div>
+          <div><div>KairoVex</div><div class="cell-sub">id 8123 4490 117</div></div>
+          <div>main</div>
+          <div class="cell-sub">Primary account — 2FA on</div>
+          <div><span class="tag">Main</span></div>
+          <div><span class="status live"><span class="pip"></span>Now</span></div>
+          <div class="rowmenu">⋯</div>
+        </div>
+        <div class="row">
+          <div class="avatar" style="background:#2b6f63;width:26px;height:26px;font-size:10px">N</div>
+          <div><div>NyxFarms04</div><div class="cell-sub">id 7741 0038 551</div></div>
+          <div>farm alt</div>
+          <div class="cell-sub">Level 40 · no trade lock</div>
+          <div><span class="tag">Farm</span></div>
+          <div><span class="status live"><span class="pip"></span>18m</span></div>
+          <div class="rowmenu">⋯</div>
+        </div>
+        <div class="row">
+          <div class="avatar" style="background:#7a3d5c;width:26px;height:26px;font-size:10px">S</div>
+          <div><div>SolsticeKid</div><div class="cell-sub">id 6902 7713 004</div></div>
+          <div>solly</div>
+          <div class="cell-sub">Aged 2021 · verified email</div>
+          <div><span class="tag">Farm</span></div>
+          <div><span class="status live"><span class="pip"></span>41m</span></div>
+          <div class="rowmenu">⋯</div>
+        </div>
+        <div class="row">
+          <div class="avatar" style="background:#3d5a8a;width:26px;height:26px;font-size:10px">A</div>
+          <div><div>AshenVale</div><div class="cell-sub">id 5530 1184 992</div></div>
+          <div>—</div>
+          <div class="cell-sub">Backup main</div>
+          <div><span class="tag">Main</span></div>
+          <div><span class="status"><span class="pip"></span>3d</span></div>
+          <div class="rowmenu">⋯</div>
+        </div>
+        <div class="row">
+          <div class="avatar" style="background:#6b5430;width:26px;height:26px;font-size:10px">R</div>
+          <div><div>RuneCollector</div><div class="cell-sub">id 4419 8802 337</div></div>
+          <div>runes</div>
+          <div class="cell-sub">Group payout account</div>
+          <div><span class="tag">Farm</span></div>
+          <div><span class="status"><span class="pip"></span>4d</span></div>
+          <div class="rowmenu">⋯</div>
+        </div>
+        <div class="row">
+          <div class="avatar" style="background:#4d3a6b;width:26px;height:26px;font-size:10px">P</div>
+          <div><div>PixelDrift_99</div><div class="cell-sub">id 3320 5518 106</div></div>
+          <div>pxl</div>
+          <div class="cell-sub">Trades only</div>
+          <div><span class="tag">Trade</span></div>
+          <div><span class="status"><span class="pip"></span>6d</span></div>
+          <div class="rowmenu">⋯</div>
+        </div>
+        <div class="row">
+          <div class="avatar" style="background:#2f5f4a;width:26px;height:26px;font-size:10px">T</div>
+          <div><div>TidalOxide</div><div class="cell-sub">id 2214 9930 448</div></div>
+          <div>tidal</div>
+          <div class="cell-sub">Second trade alt</div>
+          <div><span class="tag">Trade</span></div>
+          <div><span class="status"><span class="pip"></span>1w</span></div>
+          <div class="rowmenu">⋯</div>
+        </div>
+        <div class="row">
+          <div class="avatar" style="background:#6a3a3a;width:26px;height:26px;font-size:10px">V</div>
+          <div><div>VantaHex</div><div class="cell-sub">id 1108 4427 775</div></div>
+          <div>—</div>
+          <div class="cell-sub">Password locked</div>
+          <div><span class="tag">Trade</span></div>
+          <div><span class="status"><span class="pip"></span>2w</span></div>
+          <div class="rowmenu">⋯</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- detail -->
+    <div class="detail">
+      <div class="hero">
+        <div class="avatar" style="background:#4a3fb5">K</div>
+        <div>
+          <div class="nm">KairoVex</div>
+          <div class="handle">@kairovex</div>
+        </div>
+        <div class="hero-actions">
+          <button class="qbtn">Copy password</button>
+          <button class="qbtn">Profile</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>Account</h4>
+        <div class="kv"><span class="k">User ID</span><span class="v">81234490117</span></div>
+        <div class="kv"><span class="k">Group</span><span class="v">Main</span></div>
+        <div class="kv"><span class="k">Alias</span><span class="v">main</span></div>
+        <div class="kv"><span class="k">Email</span><span class="v">verified</span></div>
+        <div class="kv"><span class="k">Last used</span><span class="v">2 min ago</span></div>
+      </div>
+
+      <div class="card">
+        <h4>Session</h4>
+        <div class="kv"><span class="k">Status</span><span class="v" style="color:#35d0ba">In game</span></div>
+        <div class="kv"><span class="k">Place</span><span class="v">Tower Defense</span></div>
+        <div class="kv"><span class="k">Server</span><span class="v">35.2.9…:53640</span></div>
+      </div>
+
+      <div class="card">
+        <h4>Quick actions</h4>
+        <div style="padding:2px 10px 10px">
+          <div class="quick">
+            <button class="qbtn">Auth ticket</button>
+            <button class="qbtn">Cookie</button>
+            <button class="qbtn">User:Pass</button>
+            <button class="qbtn">Join link</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn danger" style="width:100%;justify-content:center;margin-top:auto">Remove account</button>
+    </div>
+  </div>
+
+  <!-- status bar -->
+  <div class="statusbar">
+    <span class="pill"><span class="pip"></span>3 sessions live</span>
+    <span>14 accounts · 3 groups</span>
+    <div class="right">
+      <span>Encryption: <b>on</b></span>
+      <span>v4.2.0</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>
